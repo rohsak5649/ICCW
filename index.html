@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICCW Transaction Simulator – RBI UPI Cardless Cash Withdrawal</title>
+<meta name="description" content="Interactive real-time simulator for ICCW as per RBI guidelines. Built for banking and fintech education.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090f;--s1:#0d1219;--s2:#111826;--s3:#161f30;
+  --bdr:rgba(99,179,255,.09);--bdr2:rgba(99,179,255,.20);--bdr3:rgba(99,179,255,.38);
+  --teal:#00e5cc;--blue:#63b3ff;--green:#3dffa0;--purple:#c084fc;
+  --orange:#fb923c;--red:#f87171;--yellow:#fbbf24;
+  --t1:rgba(255,255,255,.95);--t2:rgba(255,255,255,.62);--t3:rgba(255,255,255,.36);--t4:rgba(255,255,255,.15);
+  --font:'Inter',sans-serif;--mono:'JetBrains Mono',monospace;
+  --HDR:60px;--CTR:52px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t1);overflow:hidden;-webkit-font-smoothing:antialiased}
+#app{display:grid;grid-template-rows:var(--HDR) var(--CTR) 1fr;height:100vh;overflow:hidden}
+
+/* HEADER */
+#hdr{display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:10px;
+  background:linear-gradient(180deg,#0d1219,#07090f);border-bottom:1px solid var(--bdr2);
+  position:relative;z-index:50;flex-shrink:0}
+#hdr::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--teal),var(--blue),transparent);opacity:.35}
+.hdr-l{display:flex;align-items:center;gap:12px}
+.hdr-logo{width:36px;height:36px;border-radius:9px;flex-shrink:0;font-size:18px;
+  background:linear-gradient(135deg,var(--teal),#00b8a0);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px rgba(0,229,204,.3)}
+.hdr-text h1{font-size:15px;font-weight:700;letter-spacing:-.025em;line-height:1}
+.hdr-badge{display:inline-flex;align-items:center;gap:5px;font-size:8.5px;font-weight:600;
+  letter-spacing:.10em;text-transform:uppercase;color:var(--teal);margin-top:2px}
+.bdot{width:5px;height:5px;border-radius:50%;background:var(--teal);
+  box-shadow:0 0 6px var(--teal);animation:pdot 2s ease-in-out infinite}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:.3}}
+.hdr-r{display:flex;align-items:center;gap:7px}
+.hbtn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:7px;
+  background:var(--s2);border:1px solid var(--bdr2);color:var(--t2);
+  font-family:var(--font);font-size:11.5px;font-weight:500;cursor:pointer;transition:all .2s;white-space:nowrap}
+.hbtn:hover{background:var(--s3);color:var(--t1);border-color:var(--bdr3)}
+.btn-start{display:inline-flex;align-items:center;gap:6px;padding:7px 18px;border-radius:7px;
+  background:linear-gradient(135deg,var(--teal),#00c4b0);border:none;color:#001714;
+  font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;transition:all .25s;
+  box-shadow:0 4px 20px rgba(0,229,204,.28)}
+.btn-start:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(0,229,204,.42)}
+.btn-start.running{background:linear-gradient(135deg,#f87171,#c53030);color:#fff;
+  box-shadow:0 4px 20px rgba(248,113,113,.28)}
+
+/* CONTROLS */
+#ctrl{display:flex;align-items:center;gap:7px;padding:0 18px;background:var(--s1);
+  border-bottom:1px solid var(--bdr);overflow-x:auto;flex-shrink:0}
+#ctrl::-webkit-scrollbar{height:0}
+.cg{display:flex;flex-direction:column;gap:2px;min-width:82px;flex-shrink:0}
+.cg label{font-size:8px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--t3)}
+.cinp,select{padding:4px 9px;background:var(--s2);border:1px solid var(--bdr2);
+  border-radius:6px;color:var(--t1);font-family:var(--font);font-size:11.5px;
+  font-weight:500;outline:none;appearance:none;transition:all .2s}
+select{padding-right:24px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='rgba(255,255,255,0.35)' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 7px center}
+.cinp{font-family:var(--mono);font-size:11.5px;width:76px;background-image:none;padding-right:9px}
+.cinp:focus,select:focus{border-color:rgba(0,229,204,.5);background:var(--s3)}
+select option{background:#0d1219}
+.spd-wrap{display:flex;align-items:center;gap:5px}
+.spdr{width:68px;height:3px;appearance:none;
+  background:linear-gradient(to right,var(--teal) var(--fill,50%),rgba(255,255,255,.07) var(--fill,50%));
+  border-radius:3px;outline:none;cursor:pointer}
+.spdr::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;
+  background:#fff;cursor:pointer;box-shadow:0 0 8px rgba(0,229,204,.7)}
+.sep{width:1px;height:26px;background:var(--bdr2);flex-shrink:0}
+.ptabs{display:flex;gap:3px;margin-left:auto;flex-shrink:0}
+.ptab{padding:3px 9px;border-radius:5px;font-size:8px;font-weight:600;letter-spacing:.07em;
+  text-transform:uppercase;white-space:nowrap;cursor:default;
+  border:1px solid rgba(255,255,255,.06);color:var(--t4);background:rgba(255,255,255,.02);transition:all .3s}
+.ptab.active{border-color:rgba(0,229,204,.4);color:var(--teal);background:rgba(0,229,204,.08)}
+.ptab.done{border-color:rgba(61,255,160,.35);color:var(--green);background:rgba(61,255,160,.06)}
+
+/* MAIN */
+#main{display:flex;flex-direction:row;overflow:hidden;min-height:0;position:relative}
+
+/* CANVAS */
+#cvs{flex:1 1 auto;position:relative;overflow:hidden;min-width:0;min-height:0;
+  background:radial-gradient(ellipse at 20% 25%,rgba(0,229,204,.04) 0%,transparent 55%),
+             radial-gradient(ellipse at 78% 75%,rgba(99,179,255,.035) 0%,transparent 55%),var(--bg)}
+#cvs::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(circle,rgba(99,179,255,.18) 1px,transparent 1px);
+  background-size:40px 40px;background-position:20px 20px;opacity:.20}
+#archSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+#progBar{position:absolute;top:0;left:0;right:0;height:3px;z-index:20;pointer-events:none}
+#progFill{height:100%;width:0%;background:linear-gradient(90deg,var(--teal),var(--blue));
+  transition:width .6s ease;box-shadow:0 0 12px rgba(0,229,204,.5)}
+#phaseLabel{position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  padding:5px 18px;border-radius:100px;backdrop-filter:blur(20px);white-space:nowrap;
+  z-index:20;pointer-events:none;opacity:0;transition:opacity .4s}
+#phaseLabel.show{opacity:1}
+
+/* MESSAGE TOAST - shows current arrow label */
+#msgToast{
+  position:absolute;top:42px;left:50%;transform:translateX(-50%);
+  background:rgba(13,18,25,.92);border:1px solid var(--bdr2);border-radius:8px;
+  padding:5px 14px;font-size:9.5px;font-family:var(--mono);color:var(--t2);
+  white-space:nowrap;z-index:25;pointer-events:none;backdrop-filter:blur(12px);
+  opacity:0;transition:opacity .25s
+}
+#msgToast.show{opacity:1}
+
+/* NODES */
+.anode{position:absolute;width:118px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;padding:13px 7px 10px;
+  border-radius:16px;cursor:grab;user-select:none;z-index:5;
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.028));
+  border:1.5px solid rgba(255,255,255,.11);
+  box-shadow:0 4px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);
+  backdrop-filter:blur(20px);
+  transition:border-color .3s,background .3s,box-shadow .3s,transform .25s}
+.anode:active{cursor:grabbing}
+.anode.drag-on{z-index:100;transform:scale(1.06)!important;cursor:grabbing}
+.n-ico{font-size:22px;line-height:1;filter:drop-shadow(0 2px 8px rgba(0,229,204,.18))}
+.n-name{font-size:10px;font-weight:700;color:var(--t1);text-align:center;letter-spacing:-.01em;line-height:1.3}
+.n-sub{font-size:7px;font-family:var(--mono);color:var(--t3);text-transform:uppercase;letter-spacing:.1em}
+.n-badge{position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);
+  font-size:7.5px;font-weight:700;padding:2px 10px;border-radius:100px;
+  white-space:nowrap;letter-spacing:.06em;opacity:0;transition:opacity .35s;pointer-events:none}
+.n-badge.show{opacity:1}
+.dh{position:absolute;top:4px;right:5px;opacity:.16;font-size:8px;color:var(--t3);pointer-events:none}
+
+/* Node states */
+.st-active{border-color:rgba(0,229,204,.68)!important;transform:scale(1.06)!important;
+  background:linear-gradient(145deg,rgba(0,229,204,.16),rgba(0,229,204,.06))!important;
+  box-shadow:0 0 32px rgba(0,229,204,.38),0 6px 24px rgba(0,0,0,.3)!important}
+.st-active::after{content:'';position:absolute;inset:-9px;border-radius:24px;
+  border:1.5px solid rgba(0,229,204,.36);animation:ring 1.5s ease-out infinite}
+.st-done{border-color:rgba(61,255,160,.48)!important;
+  background:linear-gradient(145deg,rgba(61,255,160,.10),rgba(61,255,160,.04))!important;
+  box-shadow:0 0 22px rgba(61,255,160,.22)!important}
+.st-qr{border-color:rgba(192,132,252,.68)!important;transform:scale(1.06)!important;
+  background:linear-gradient(145deg,rgba(192,132,252,.16),rgba(192,132,252,.06))!important;
+  box-shadow:0 0 32px rgba(192,132,252,.38)!important}
+.st-qr::after{content:'';position:absolute;inset:-9px;border-radius:24px;
+  border:1.5px solid rgba(192,132,252,.36);animation:ring 1.5s ease-out infinite}
+.st-upi{border-color:rgba(251,146,60,.68)!important;transform:scale(1.06)!important;
+  background:linear-gradient(145deg,rgba(251,146,60,.16),rgba(251,146,60,.06))!important;
+  box-shadow:0 0 32px rgba(251,146,60,.38)!important}
+.st-upi::after{content:'';position:absolute;inset:-9px;border-radius:24px;
+  border:1.5px solid rgba(251,146,60,.36);animation:ring 1.5s ease-out infinite}
+.st-err{border-color:rgba(248,113,113,.62)!important;
+  background:linear-gradient(145deg,rgba(248,113,113,.13),rgba(248,113,113,.05))!important;
+  box-shadow:0 0 24px rgba(248,113,113,.30)!important}
+@keyframes ring{0%{opacity:.85;transform:scale(.92)}100%{opacity:0;transform:scale(1.30)}}
+
+/* Badges */
+.nb-proc{background:rgba(0,229,204,.10);border:1px solid rgba(0,229,204,.28);color:var(--teal);animation:blk .9s ease-in-out infinite}
+.nb-ok{background:rgba(61,255,160,.10);border:1px solid rgba(61,255,160,.28);color:var(--green)}
+.nb-qr{background:rgba(192,132,252,.10);border:1px solid rgba(192,132,252,.28);color:var(--purple);animation:blk .9s ease-in-out infinite}
+.nb-upi{background:rgba(251,146,60,.10);border:1px solid rgba(251,146,60,.28);color:var(--orange)}
+.nb-err{background:rgba(248,113,113,.10);border:1px solid rgba(248,113,113,.28);color:var(--red)}
+@keyframes blk{0%,100%{opacity:1}50%{opacity:.28}}
+
+/* POPUPS */
+#qrPopup{position:absolute;top:16px;right:16px;background:#fff;border-radius:14px;padding:12px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  opacity:0;transform:scale(.82) translateY(-10px);
+  transition:all .4s cubic-bezier(.34,1.56,.64,1);z-index:30;pointer-events:none;
+  box-shadow:0 16px 50px rgba(0,0,0,.65)}
+#qrPopup.show{opacity:1;transform:scale(1) translateY(0);pointer-events:auto}
+#qrPopup p{font-size:8px;color:#333;font-weight:700;text-align:center}
+#fdkPopup{position:absolute;bottom:36px;left:50%;transform:translateX(-50%) scale(.9);
+  background:linear-gradient(135deg,rgba(0,229,204,.13),rgba(0,229,204,.06));
+  border:1px solid rgba(0,229,204,.42);border-radius:16px;
+  padding:16px 28px;display:flex;flex-direction:column;align-items:center;gap:10px;
+  opacity:0;transition:all .4s cubic-bezier(.34,1.56,.64,1);z-index:30;pointer-events:none}
+#fdkPopup.show{opacity:1;transform:translateX(-50%) scale(1);pointer-events:auto}
+#fdkPopup p{font-size:11px;color:var(--teal);font-weight:600;text-align:center}
+.fdk-btn{padding:9px 28px;background:var(--teal);border:none;border-radius:9px;color:#001714;
+  font-family:var(--font);font-size:14px;font-weight:800;cursor:pointer;
+  animation:fdk-p 1.1s ease-in-out infinite}
+@keyframes fdk-p{0%,100%{box-shadow:0 4px 18px rgba(0,229,204,.4)}50%{box-shadow:0 4px 42px rgba(0,229,204,.88)}}
+
+/* ZONES */
+.zone{position:absolute;font-size:7.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;
+  color:rgba(99,179,255,.28);pointer-events:none;z-index:1;
+  border-bottom:1px dashed rgba(99,179,255,.10);padding-bottom:2px}
+
+/* LEGEND */
+#legend{position:absolute;bottom:36px;left:14px;z-index:20;pointer-events:none;
+  background:rgba(7,9,15,.80);border:1px solid var(--bdr);border-radius:10px;
+  padding:9px 11px;backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:4px}
+.leg-r{display:flex;align-items:center;gap:7px}
+.leg-lbl{font-size:8.5px;color:var(--t2);white-space:nowrap}
+
+/* RESIZE HANDLES */
+#rbar{width:5px;flex-shrink:0;background:var(--bdr);cursor:col-resize;z-index:40;position:relative;transition:background .2s}
+#rbar:hover,#rbar.dragging{background:var(--teal)}
+#rbar::before{content:'⋮';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:12px;color:var(--t4);pointer-events:none}
+#vrbar{height:4px;flex-shrink:0;background:var(--bdr);cursor:row-resize;z-index:40;transition:background .2s}
+#vrbar:hover,#vrbar.dragging{background:var(--blue)}
+
+/* RIGHT PANEL */
+#rp{width:300px;flex-shrink:0;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  background:var(--s1);border-left:1px solid var(--bdr)}
+.rph{padding:9px 13px 7px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:6px;
+  flex-shrink:0;background:var(--s2)}
+.rph h3{font-size:8.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--t3)}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);
+  display:none;animation:lpls 1.5s ease-in-out infinite}
+@keyframes lpls{0%,100%{box-shadow:0 0 0 0 rgba(61,255,160,.6)}50%{box-shadow:0 0 0 4px rgba(61,255,160,0)}}
+#logSec{display:flex;flex-direction:column;min-height:0;overflow:hidden;flex:1}
+#logBody{flex:1;overflow-y:auto;padding:5px 0;font-family:var(--mono);font-size:9px;min-height:0}
+#logBody::-webkit-scrollbar{width:3px}
+#logBody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.07);border-radius:3px}
+.lentry{display:flex;align-items:flex-start;gap:6px;padding:3px 11px;line-height:1.55;
+  opacity:0;transform:translateX(-7px);transition:opacity .25s,transform .25s}
+.lentry.show{opacity:1;transform:translateX(0)}
+.ltime{color:var(--t4);flex-shrink:0;font-size:7.5px;margin-top:1px}
+.ldot{width:3px;height:3px;border-radius:50%;background:var(--t4);flex-shrink:0;margin-top:5px}
+.lmsg{font-size:8.5px;color:var(--t2)}
+.lmsg.ok{color:var(--green);font-weight:600}
+.lmsg.done{color:var(--teal);font-weight:700}
+.lmsg.warn{color:var(--yellow)}
+.lmsg.err{color:var(--red);font-weight:600}
+.lmsg.qr{color:var(--purple);font-weight:500}
+.lmsg.upi{color:var(--orange);font-weight:500}
+.lmsg.info{color:var(--blue)}
+.lmsg.fdk{color:var(--teal);font-weight:700}
+.lmsg.phase{color:var(--t3);font-weight:700;font-size:7.5px;letter-spacing:.09em;text-transform:uppercase}
+.detwrap{flex-shrink:0;border-top:1px solid var(--bdr);overflow:hidden;height:236px}
+.detin{padding:8px 11px 12px;display:flex;flex-direction:column;gap:3px;overflow-y:auto;height:100%}
+.detin::-webkit-scrollbar{width:3px}
+.detin::-webkit-scrollbar-thumb{background:rgba(255,255,255,.07)}
+.drow{display:flex;align-items:center;gap:5px}
+.dk{color:var(--t3);min-width:82px;flex-shrink:0;font-size:8.5px;font-family:var(--mono)}
+.ds{color:var(--t4);font-size:10px}
+.dv{color:var(--t1);font-family:var(--mono);font-size:8.5px;word-break:break-all}
+.dv.ok{color:var(--green);padding:1px 9px;border-radius:100px;font-family:var(--font);font-weight:700;border:1px solid rgba(61,255,160,.2);background:rgba(61,255,160,.08)}
+.dv.pend{color:var(--teal);padding:1px 9px;border-radius:100px;font-family:var(--font);font-weight:700;border:1px solid rgba(0,229,204,.2);background:rgba(0,229,204,.08);animation:blk 1.2s ease-in-out infinite}
+.dv.dec{color:var(--red);padding:1px 9px;border-radius:100px;font-family:var(--font);font-weight:700;border:1px solid rgba(248,113,113,.2);background:rgba(248,113,113,.08)}
+
+/* FOOTER */
+#footer{position:absolute;bottom:0;left:0;right:0;padding:4px 18px;
+  border-top:1px solid var(--bdr);background:rgba(7,9,15,.92);backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:space-between;z-index:10}
+#footer span{font-size:8.5px;color:var(--t4);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HEADER -->
+<header id="hdr">
+  <div class="hdr-l">
+    <div class="hdr-logo">🏧</div>
+    <div class="hdr-text">
+      <h1>ICCW Transaction Simulator</h1>
+      <div class="hdr-badge"><div class="bdot"></div>Interoperable Cardless Cash Withdrawal · RBI Compliant · UPI-Based</div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <button class="hbtn" id="btnLayout">⊞ Reset Layout</button>
+    <button class="hbtn" id="btnReset">↺ Reset</button>
+    <button class="btn-start" id="btnStart"><span id="btnIco">▶</span><span id="btnLbl">Start Simulation</span></button>
+  </div>
+</header>
+
+<!-- CONTROLS -->
+<div id="ctrl">
+  <div class="cg">
+    <label>Amount (₹)</label>
+    <input type="number" class="cinp" id="amtIn" value="500" min="100" max="5000" step="100">
+  </div>
+  <div class="sep"></div>
+  <div class="cg"><label>Terminal</label>
+    <select id="termSel"><option value="ATM">ATM</option><option value="CRM">CRM</option></select>
+  </div>
+  <div class="cg"><label>UPI App</label>
+    <select id="upiSel"><option>BHIM UPI</option><option>Google Pay</option><option>PhonePe</option><option>Paytm</option></select>
+  </div>
+  <div class="cg" style="min-width:160px"><label>Scenario</label>
+    <select id="scenSel">
+      <option value="normal">✅ Successful Withdrawal</option>
+      <option value="exceed">❌ Amount &gt; ₹5,000</option>
+      <option value="notmul">❌ Not Multiple of ₹100</option>
+      <option value="nocash">❌ Cash Unavailable</option>
+      <option value="decline">❌ UPI Debit Declined</option>
+    </select>
+  </div>
+  <div class="sep"></div>
+  <div class="cg" style="min-width:auto"><label>Speed</label>
+    <div class="spd-wrap">
+      <span style="font-size:11px">🐢</span>
+      <input type="range" class="spdr" id="spdr" min="1" max="10" value="5">
+      <span style="font-size:11px">🐇</span>
+    </div>
+  </div>
+  <div class="sep"></div>
+  <div class="ptabs" id="tabsWrap"></div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- CANVAS -->
+  <div id="cvs">
+    <div id="progBar"><div id="progFill"></div></div>
+    <div id="phaseLabel"></div>
+    <div id="msgToast"></div>
+
+    <!-- Zones -->
+    <div class="zone" id="z1">Bank Terminal Zone</div>
+    <div class="zone" id="z2">Bank Back-End Zone</div>
+    <div class="zone" id="z3">NPCI / Issuer Zone</div>
+
+    <!-- QR Popup -->
+    <div id="qrPopup">
+      <canvas id="qrCanvas" width="82" height="82"></canvas>
+      <p>Scan with UPI App<br><span id="qrTxt" style="font-size:7.5px;color:#555;font-weight:500"></span></p>
+    </div>
+
+    <!-- FDK Popup -->
+    <div id="fdkPopup">
+      <p>💰 Office A/C Credited<br>Press FDK button to collect cash</p>
+      <button class="fdk-btn" id="fdkBtn">Press FDK ▶</button>
+    </div>
+
+    <!-- SVG arrow layer -->
+    <svg id="archSvg" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="glow-teal" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="glow-blue" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <!-- permanent arrow markers — ALL use marker-end (arrowhead at destination) -->
+        <marker id="ar-req"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#63b3ff"/></marker>
+        <marker id="ar-res"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#3dffa0"/></marker>
+        <marker id="ar-qrf"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#c084fc"/></marker>
+        <marker id="ar-qrb"  markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#c084fc"/></marker>
+        <marker id="ar-upif" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#fb923c"/></marker>
+        <marker id="ar-upib" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#fb923c"/></marker>
+        <marker id="ar-fdkf" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#00e5cc"/></marker>
+        <marker id="ar-fdkb" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#00e5cc"/></marker>
+        <marker id="ar-errf" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#f87171"/></marker>
+        <marker id="ar-errb" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><polygon points="0 0,7 3,0 6" fill="#f87171"/></marker>
+      </defs>
+    </svg>
+
+    <!-- NODE CARDS -->
+    <div class="anode" id="n-atm"><div class="dh">⠿</div>
+      <div class="n-ico">🏧</div><div class="n-name" id="atmName">ATM / CRM</div>
+      <div class="n-sub">Terminal</div><div class="n-badge" id="nb-atm"></div>
+    </div>
+    <div class="anode" id="n-sw"><div class="dh">⠿</div>
+      <div class="n-ico">⚡</div><div class="n-name">Bank Switch</div>
+      <div class="n-sub">Switch</div><div class="n-badge" id="nb-sw"></div>
+    </div>
+    <div class="anode" id="n-qr"><div class="dh">⠿</div>
+      <div class="n-ico">📲</div><div class="n-name">QR App Server</div>
+      <div class="n-sub">QR Server</div><div class="n-badge" id="nb-qr"></div>
+    </div>
+    <div class="anode" id="n-upisw"><div class="dh">⠿</div>
+      <div class="n-ico">🔄</div><div class="n-name">Bank UPI Switch</div>
+      <div class="n-sub">UPI Switch</div><div class="n-badge" id="nb-upisw"></div>
+    </div>
+    <div class="anode" id="n-npci"><div class="dh">⠿</div>
+      <div class="n-ico">🌐</div><div class="n-name">NPCI UPI Switch</div>
+      <div class="n-sub">NPCI</div><div class="n-badge" id="nb-npci"></div>
+    </div>
+    <div class="anode" id="n-iss"><div class="dh">⠿</div>
+      <div class="n-ico">🏦</div><div class="n-name">Issuer Switch</div>
+      <div class="n-sub">Iss. Switch</div><div class="n-badge" id="nb-iss"></div>
+    </div>
+    <div class="anode" id="n-cbs"><div class="dh">⠿</div>
+      <div class="n-ico">🗄️</div><div class="n-name">Core Banking</div>
+      <div class="n-sub">CBS</div><div class="n-badge" id="nb-cbs"></div>
+    </div>
+
+    <!-- Legend -->
+    <div id="legend">
+      <div class="leg-r"><svg width="30" height="10"><line x1="1" y1="5" x2="22" y2="5" stroke="#63b3ff" stroke-width="1.8" stroke-dasharray="5,3"/><polygon points="22,2 30,5 22,8" fill="#63b3ff"/></svg><span class="leg-lbl">Request →</span></div>
+      <div class="leg-r"><svg width="30" height="10"><line x1="8" y1="5" x2="29" y2="5" stroke="#3dffa0" stroke-width="2"/><polygon points="0,5 8,2 8,8" fill="#3dffa0"/></svg><span class="leg-lbl">← Response</span></div>
+      <div class="leg-r"><svg width="30" height="10"><line x1="1" y1="5" x2="22" y2="5" stroke="#c084fc" stroke-width="1.8" stroke-dasharray="5,3"/><polygon points="22,2 30,5 22,8" fill="#c084fc"/></svg><span class="leg-lbl">QR Flow</span></div>
+      <div class="leg-r"><svg width="30" height="10"><line x1="1" y1="5" x2="22" y2="5" stroke="#fb923c" stroke-width="1.8" stroke-dasharray="5,3"/><polygon points="22,2 30,5 22,8" fill="#fb923c"/></svg><span class="leg-lbl">UPI Debit</span></div>
+      <div class="leg-r"><svg width="30" height="10"><line x1="1" y1="5" x2="22" y2="5" stroke="#00e5cc" stroke-width="2"/><polygon points="22,2 30,5 22,8" fill="#00e5cc"/></svg><span class="leg-lbl">Credit / FDK</span></div>
+      <div class="leg-r"><svg width="30" height="10"><line x1="1" y1="5" x2="22" y2="5" stroke="#f87171" stroke-width="1.8" stroke-dasharray="3,3"/><polygon points="22,2 30,5 22,8" fill="#f87171"/></svg><span class="leg-lbl">Decline / Error</span></div>
+    </div>
+
+    <div id="footer">
+      <span>ICCW Transaction Simulator · RBI Circular — UPI-Based Interoperable Cardless Cash Withdrawal</span>
+      <span id="tsDisplay">—</span>
+    </div>
+  </div><!-- /cvs -->
+
+  <div id="rbar"></div>
+
+  <!-- RIGHT PANEL -->
+  <div id="rp">
+    <div id="logSec">
+      <div class="rph"><div class="live-dot" id="liveDot"></div><h3>Live Transaction Log</h3></div>
+      <div id="logBody"></div>
+    </div>
+    <div id="vrbar"></div>
+    <div class="detwrap" id="detwrap">
+      <div class="rph"><h3>Transaction Details</h3></div>
+      <div class="detin">
+        <div class="drow"><span class="dk">Amount</span><span class="ds">:</span><span class="dv" id="dAmt">—</span></div>
+        <div class="drow"><span class="dk">Terminal</span><span class="ds">:</span><span class="dv" id="dTerm">—</span></div>
+        <div class="drow"><span class="dk">UPI App</span><span class="ds">:</span><span class="dv" id="dUpi">—</span></div>
+        <div class="drow"><span class="dk">Scenario</span><span class="ds">:</span><span class="dv" id="dScen">—</span></div>
+        <div class="drow"><span class="dk">TxnRef (RRN)</span><span class="ds">:</span><span class="dv" id="dTxn">—</span></div>
+        <div class="drow"><span class="dk">QR Ref</span><span class="ds">:</span><span class="dv" id="dQR">—</span></div>
+        <div class="drow"><span class="dk">UPI RRN</span><span class="ds">:</span><span class="dv" id="dURRN">—</span></div>
+        <div class="drow"><span class="dk">Office A/C</span><span class="ds">:</span><span class="dv" id="dOA">—</span></div>
+        <div class="drow"><span class="dk">IFSC</span><span class="ds">:</span><span class="dv" id="dIFSC">—</span></div>
+        <div class="drow"><span class="dk">Status</span><span class="ds">:</span><span class="dv" id="dStat">—</span></div>
+        <div class="drow"><span class="dk">Start Time</span><span class="ds">:</span><span class="dv" id="dStart">—</span></div>
+        <div class="drow"><span class="dk">End Time</span><span class="ds">:</span><span class="dv" id="dEnd">—</span></div>
+        <div class="drow"><span class="dk">Total Time</span><span class="ds">:</span><span class="dv" id="dTotal">—</span></div>
+      </div>
+    </div>
+  </div>
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════════════
+//  BOOTSTRAP
+// ═══════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+const NW = 118, NH = 96;
+const ALL_IDS = ['atm','sw','qr','upisw','npci','iss','cbs'];
+const spdr = $('spdr');
+
+function getDelay()  { return Math.round(2100-(parseInt(spdr.value)-1)*200); }
+// Arrow travel speed: fast slider = fast animation
+function getAnimMs() { return Math.round(750-(parseInt(spdr.value)-1)*55); }
+
+function updFill(){ spdr.style.setProperty('--fill',((spdr.value-spdr.min)/(spdr.max-spdr.min))*100+'%'); }
+spdr.addEventListener('input',updFill); updFill();
+
+let running=false, simTimer=null, startTime=null;
+function sleep(ms){ return new Promise(r=>{ if(!running){r();return;} simTimer=setTimeout(r,ms); }); }
+
+// ═══════════════════════════════════════════════
+//  PHASE TABS
+// ═══════════════════════════════════════════════
+['① Validation','② QR Gen','③ UPI Debit','④ Credit Leg','⑤ FDK & Dispense'].forEach((t,i)=>{
+  const d=document.createElement('div'); d.className='ptab'; d.textContent=t; d.id='tab'+i;
+  $('tabsWrap').appendChild(d);
+});
+const TABS=[0,1,2,3,4].map(i=>$('tab'+i));
+function setTab(i){ TABS.forEach((t,j)=>{ t.className=j<i?'ptab done':j===i?'ptab active':'ptab'; }); }
+function doneTab(i){ if(TABS[i]) TABS[i].className='ptab done'; }
+
+// ═══════════════════════════════════════════════
+//  LAYOUT
+// ═══════════════════════════════════════════════
+const userPos={};
+function calcDef(){
+  const W=$('cvs').clientWidth, H=$('cvs').clientHeight-28;
+  const px=Math.max(38,W*.055), py=Math.max(48,H*.09);
+  const aW=W-px*2-NW, aH=H-py*2-NH-28;
+  const cols=[px, px+aW*.24, px+aW*.50, px+aW*.74, px+aW];
+  const rows=[py, py+aH*.48, py+aH*.48];
+  return {
+    'n-atm':  {x:cols[0],y:rows[0]}, 'n-sw':   {x:cols[1],y:rows[0]},
+    'n-qr':   {x:cols[0],y:rows[1]}, 'n-upisw':{x:cols[1],y:rows[1]},
+    'n-npci': {x:cols[2],y:rows[2]}, 'n-iss':  {x:cols[3],y:rows[2]},
+    'n-cbs':  {x:cols[4],y:rows[2]},
+  };
+}
+function applyLayout(){
+  const d=calcDef();
+  Object.keys(d).forEach(id=>{
+    const p=userPos[id]||d[id], el=document.getElementById(id);
+    if(el){ el.style.left=p.x+'px'; el.style.top=p.y+'px'; }
+  });
+  placeZones(); drawBaseArrows();
+}
+function placeZones(){
+  const d=calcDef();
+  $('z1').style.cssText=`left:${d['n-atm'].x}px;top:${d['n-atm'].y-18}px;width:${d['n-sw'].x+NW-d['n-atm'].x+8}px`;
+  $('z2').style.cssText=`left:${d['n-qr'].x}px;top:${d['n-qr'].y-18}px;width:${d['n-upisw'].x+NW-d['n-qr'].x+10}px`;
+  const npx=(userPos['n-npci']||d['n-npci']).x;
+  $('z3').style.cssText=`left:${npx}px;top:${d['n-npci'].y-18}px;width:${$('cvs').clientWidth-npx-18}px`;
+}
+function resetLayout(){ Object.keys(userPos).forEach(k=>delete userPos[k]); applyLayout(); }
+
+// ═══════════════════════════════════════════════
+//  DRAG NODES
+// ═══════════════════════════════════════════════
+document.querySelectorAll('.anode').forEach(node=>{
+  let ox,oy,drag=false;
+  const move=(mx,my)=>{
+    if(!drag)return;
+    const wr=$('cvs').getBoundingClientRect();
+    let nx=Math.max(0,Math.min(wr.width-NW,mx-wr.left-ox));
+    let ny=Math.max(0,Math.min(wr.height-NH-28,my-wr.top-oy));
+    node.style.left=nx+'px'; node.style.top=ny+'px';
+    userPos[node.id]={x:nx,y:ny}; drawBaseArrows();
+  };
+  const up=()=>{ drag=false; node.classList.remove('drag-on');
+    document.removeEventListener('mousemove',mh); document.removeEventListener('mouseup',uh);
+    document.removeEventListener('touchmove',th); document.removeEventListener('touchend',uh); };
+  const mh=e=>move(e.clientX,e.clientY);
+  const th=e=>{e.preventDefault();move(e.touches[0].clientX,e.touches[0].clientY);};
+  const uh=()=>up();
+  node.addEventListener('mousedown',e=>{
+    if(e.button!==0)return; drag=true;
+    const r=node.getBoundingClientRect(); ox=e.clientX-r.left; oy=e.clientY-r.top;
+    node.classList.add('drag-on');
+    document.addEventListener('mousemove',mh); document.addEventListener('mouseup',uh); e.preventDefault();
+  });
+  node.addEventListener('touchstart',e=>{
+    drag=true; const r=node.getBoundingClientRect();
+    ox=e.touches[0].clientX-r.left; oy=e.touches[0].clientY-r.top;
+    node.classList.add('drag-on');
+    document.addEventListener('touchmove',th,{passive:false}); document.addEventListener('touchend',uh);
+    e.preventDefault();
+  },{passive:false});
+});
+
+// ═══════════════════════════════════════════════
+//  NODE CENTER
+// ═══════════════════════════════════════════════
+function nc(id){
+  const el=document.getElementById(id);
+  return {x:parseFloat(el.style.left||0)+NW/2, y:parseFloat(el.style.top||0)+(el.offsetHeight||NH)/2};
+}
+
+// ═══════════════════════════════════════════════
+//  ARROW CONFIG
+// ═══════════════════════════════════════════════
+const svg=$('archSvg');
+let simArrows=[], baseArrows=[];
+function clearSet(a){ a.forEach(e=>e.remove()); a.length=0; }
+
+const ACFG={
+  // All types use marker-end so arrowhead always appears at the destination node
+  req:  {c:'#63b3ff',d:'6,4',  ms:null, me:'url(#ar-req)', w:1.8},
+  res:  {c:'#3dffa0',d:null,   ms:null, me:'url(#ar-res)', w:2  },
+  qrf:  {c:'#c084fc',d:'5,3',  ms:null, me:'url(#ar-qrf)', w:1.8},
+  qrb:  {c:'#c084fc',d:'5,3',  ms:null, me:'url(#ar-qrb)', w:1.8},
+  upif: {c:'#fb923c',d:'5,3',  ms:null, me:'url(#ar-upif)',w:1.8},
+  upib: {c:'#fb923c',d:'5,3',  ms:null, me:'url(#ar-upib)',w:1.8},
+  fdkf: {c:'#00e5cc',d:null,   ms:null, me:'url(#ar-fdkf)',w:2  },
+  fdkb: {c:'#00e5cc',d:null,   ms:null, me:'url(#ar-fdkb)',w:2  },
+  errf: {c:'#f87171',d:'4,3',  ms:null, me:'url(#ar-errf)',w:1.8},
+  errb: {c:'#f87171',d:'4,3',  ms:null, me:'url(#ar-errb)',w:1.8},
+};
+const PAD=56;
+
+// ═══════════════════════════════════════════════
+//  ANIMATED ARROW — travels from node to node
+//  Returns a Promise that resolves when done
+// ═══════════════════════════════════════════════
+function shootArrow(fromId, toId, type, label, arr, off=0){
+  return new Promise(resolve=>{
+    const cfg=ACFG[type]||ACFG.req;
+    const a=nc(fromId), b=nc(toId);
+    const dx=b.x-a.x, dy=b.y-a.y, len=Math.sqrt(dx*dx+dy*dy)||1;
+
+    // ── CANONICAL PERPENDICULAR ────────────────────────────────────────────
+    // Always computed in the "forward" canonical direction (left→right or top→bottom)
+    // so that positive/negative `off` always maps to the SAME physical side
+    // for a given node pair, regardless of which node is source or destination.
+    // This prevents request & response arrows from overlapping on the same line.
+    let cdx = dx, cdy = dy;
+    if (dx < -0.5 || (Math.abs(dx) < 0.5 && dy < 0)) { cdx = -dx; cdy = -dy; }
+    const clen = Math.sqrt(cdx*cdx + cdy*cdy) || 1;
+    const cnpx = -cdy / clen;   // canonical perpendicular x
+    const cnpy =  cdx / clen;   // canonical perpendicular y
+    // ──────────────────────────────────────────────────────────────────────
+
+    const ox=cnpx*off, oy=cnpy*off;
+    const x1=a.x+dx/len*PAD+ox, y1=a.y+dy/len*PAD+oy;
+    const x2=b.x-dx/len*PAD+ox, y2=b.y-dy/len*PAD+oy;
+    const segLen=Math.sqrt((x2-x1)**2+(y2-y1)**2);
+    const dur=getAnimMs();
+
+    // ── Toast message
+    showToast(label, cfg.c);
+
+    // ── 1. Animated draw-line (solid, grows from x1→x2)
+    const aLine=document.createElementNS('http://www.w3.org/2000/svg','line');
+    aLine.setAttribute('x1',x1); aLine.setAttribute('y1',y1);
+    aLine.setAttribute('x2',x2); aLine.setAttribute('y2',y2);
+    aLine.setAttribute('stroke',cfg.c); aLine.setAttribute('stroke-width',cfg.w+0.5);
+    aLine.setAttribute('stroke-dasharray',segLen);
+    aLine.setAttribute('stroke-dashoffset',segLen);
+    aLine.style.transition=`stroke-dashoffset ${dur}ms linear`;
+    svg.appendChild(aLine); arr.push(aLine);
+
+    // ── 2. Outer glow halo around dot
+    const glow=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    glow.setAttribute('r','10'); glow.setAttribute('fill',cfg.c); glow.setAttribute('opacity','0.25');
+    glow.setAttribute('cx',x1); glow.setAttribute('cy',y1);
+    svg.appendChild(glow); arr.push(glow);
+
+    // ── 3. Bright moving dot (head of the arrow)
+    const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('r','5'); dot.setAttribute('fill','#ffffff'); dot.setAttribute('opacity','0.95');
+    dot.setAttribute('cx',x1); dot.setAttribute('cy',y1);
+    svg.appendChild(dot); arr.push(dot);
+
+    // ── 4. Trailing sparkle (smaller, behind main dot)
+    const trail=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    trail.setAttribute('r','3'); trail.setAttribute('fill',cfg.c); trail.setAttribute('opacity','0.6');
+    trail.setAttribute('cx',x1); trail.setAttribute('cy',y1);
+    svg.appendChild(trail); arr.push(trail);
+
+    // ── Start stroke-dashoffset animation
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      aLine.style.strokeDashoffset='0';
+    }));
+
+    // ── Animate dot movement with easeInOut
+    const t0=performance.now();
+    const TRAIL_DELAY=0.08; // trail is 8% behind
+
+    function easeInOut(t){ return t<.5?2*t*t:-1+(4-2*t)*t; }
+
+    function frame(ts){
+      if(!running){ resolve(); return; }
+      const raw=Math.min(1,(ts-t0)/dur);
+      const prog=easeInOut(raw);
+      const trailProg=easeInOut(Math.max(0,raw-TRAIL_DELAY));
+
+      const cx=x1+(x2-x1)*prog,  cy=y1+(y2-y1)*prog;
+      const tx=x1+(x2-x1)*trailProg, ty=y1+(y2-y1)*trailProg;
+
+      dot.setAttribute('cx',cx);   dot.setAttribute('cy',cy);
+      glow.setAttribute('cx',cx);  glow.setAttribute('cy',cy);
+      trail.setAttribute('cx',tx); trail.setAttribute('cy',ty);
+
+      if(raw<1){ requestAnimationFrame(frame); }
+      else{
+        // ── Animation complete: hide moving parts, show permanent styled arrow
+        aLine.style.opacity='0';
+        glow.style.opacity='0';
+        dot.style.opacity='0';
+        trail.style.opacity='0';
+
+        // Permanent line with dash pattern + markers
+        const pLine=document.createElementNS('http://www.w3.org/2000/svg','line');
+        pLine.setAttribute('x1',x1); pLine.setAttribute('y1',y1);
+        pLine.setAttribute('x2',x2); pLine.setAttribute('y2',y2);
+        pLine.setAttribute('stroke',cfg.c); pLine.setAttribute('stroke-width',cfg.w);
+        if(cfg.d) pLine.setAttribute('stroke-dasharray',cfg.d);
+        if(cfg.ms) pLine.setAttribute('marker-start',cfg.ms);
+        if(cfg.me) pLine.setAttribute('marker-end',cfg.me);
+        pLine.style.opacity='0'; pLine.style.transition='opacity .25s';
+        // Insert BEFORE glow/dot so it sits under them
+        svg.insertBefore(pLine, aLine);
+        arr.push(pLine);
+        requestAnimationFrame(()=>pLine.style.opacity='1');
+
+        // Label text
+        if(label){
+          // Place label on the canonical-perpendicular side, slightly beyond the line offset
+          const sign=off>=0?1:-1;
+          const lOff=(Math.abs(off)+13)*sign;
+          const mx=(x1+x2)/2+cnpx*lOff;
+          const my=(y1+y2)/2+cnpy*lOff;
+          const txt=document.createElementNS('http://www.w3.org/2000/svg','text');
+          txt.setAttribute('x',mx); txt.setAttribute('y',my);
+          txt.setAttribute('fill',cfg.c); txt.setAttribute('font-size','7.5');
+          txt.setAttribute('font-family','JetBrains Mono,monospace');
+          txt.setAttribute('text-anchor','middle'); txt.setAttribute('dominant-baseline','central');
+          txt.textContent=label;
+          txt.style.opacity='0'; txt.style.transition='opacity .3s';
+          svg.appendChild(txt); arr.push(txt);
+          requestAnimationFrame(()=>txt.style.opacity='0.9');
+        }
+
+        // Small burst flash at destination
+        const burst=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        burst.setAttribute('r','8'); burst.setAttribute('fill','none');
+        burst.setAttribute('stroke',cfg.c); burst.setAttribute('stroke-width','1.5');
+        burst.setAttribute('cx',x2); burst.setAttribute('cy',y2);
+        burst.style.opacity='0.8'; burst.style.transition='r .35s ease-out, opacity .35s ease-out';
+        svg.appendChild(burst); arr.push(burst);
+        requestAnimationFrame(()=>{
+          burst.setAttribute('r','20');
+          burst.style.opacity='0';
+        });
+        setTimeout(()=>burst.remove(), 400);
+
+        hideToast();
+        resolve();
+      }
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+// ── Toast helpers ─────────────────────────────
+let toastTimer=null;
+function showToast(msg, color){
+  const el=$('msgToast');
+  el.textContent=msg; el.style.color=color||'#fff';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+}
+function hideToast(){ $('msgToast').classList.remove('show'); }
+
+// ── Static ghost base arrows (always visible) ──
+const STRUCT=[
+  ['n-atm','n-sw'],['n-atm','n-qr'],['n-atm','n-npci'],
+  ['n-sw','n-upisw'],['n-qr','n-upisw'],['n-sw','n-npci'],
+  ['n-upisw','n-npci'],['n-npci','n-iss'],['n-iss','n-cbs'],['n-upisw','n-atm'],
+];
+function drawBaseArrows(){
+  clearSet(baseArrows);
+  STRUCT.forEach(([a,b])=>{
+    const ca=nc(a),cb=nc(b);
+    const dx=cb.x-ca.x,dy=cb.y-ca.y,ln=Math.sqrt(dx*dx+dy*dy)||1;
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',ca.x+dx/ln*PAD); line.setAttribute('y1',ca.y+dy/ln*PAD);
+    line.setAttribute('x2',cb.x-dx/ln*PAD); line.setAttribute('y2',cb.y-dy/ln*PAD);
+    line.setAttribute('stroke','rgba(99,179,255,0.09)');
+    line.setAttribute('stroke-width','1.2');
+    line.setAttribute('stroke-dasharray','4,8');
+    svg.insertBefore(line,svg.firstChild); baseArrows.push(line);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  NODE STATE / BADGE
+// ═══════════════════════════════════════════════
+function nS(id,cls){ $('n-'+id).className='anode'+(cls?' '+cls:''); }
+function nB(id,cls,txt){
+  const el=$('nb-'+id);
+  el.className='n-badge'+(cls?' show '+cls:'');
+  if(txt!==undefined) el.textContent=txt;
+}
+
+// ═══════════════════════════════════════════════
+//  PHASE & PROGRESS
+// ═══════════════════════════════════════════════
+function setPhase(txt,col){
+  const p=$('phaseLabel');
+  const c={teal:'background:rgba(0,229,204,.12);color:#00e5cc;border:1px solid rgba(0,229,204,.30);',
+    purple:'background:rgba(192,132,252,.12);color:#c084fc;border:1px solid rgba(192,132,252,.30);',
+    orange:'background:rgba(251,146,60,.12);color:#fb923c;border:1px solid rgba(251,146,60,.30);',
+    green:'background:rgba(61,255,160,.12);color:#3dffa0;border:1px solid rgba(61,255,160,.30);',
+    blue:'background:rgba(99,179,255,.12);color:#63b3ff;border:1px solid rgba(99,179,255,.30);'}[col]||'';
+  p.setAttribute('style',c+'position:absolute;top:12px;left:50%;transform:translateX(-50%);'+
+    'font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;'+
+    'padding:5px 18px;border-radius:100px;backdrop-filter:blur(20px);white-space:nowrap;'+
+    'z-index:20;pointer-events:none;transition:opacity .4s;');
+  p.textContent=txt; p.classList.add('show');
+}
+function hidePhase(){ $('phaseLabel').classList.remove('show'); }
+function setProg(pct,col){
+  const f=$('progFill'); f.style.width=pct+'%';
+  const gc={teal:'var(--teal),var(--blue)',purple:'var(--purple),var(--teal)',
+    orange:'var(--orange),var(--purple)',green:'var(--green),var(--teal)',blue:'var(--blue),var(--green)'};
+  f.style.background='linear-gradient(90deg,'+gc[col]+')';
+}
+
+// ═══════════════════════════════════════════════
+//  LOG
+// ═══════════════════════════════════════════════
+function ts(){ return new Date().toLocaleTimeString('en-IN',{hour12:false}); }
+function addLog(time,msg,cls=''){
+  const e=document.createElement('div'); e.className='lentry';
+  e.innerHTML=`<span class="ltime">${time}</span><div class="ldot"></div><span class="lmsg ${cls}">${msg}</span>`;
+  $('logBody').appendChild(e); setTimeout(()=>e.classList.add('show'),30);
+  $('logBody').scrollTop=$('logBody').scrollHeight;
+}
+
+// ═══════════════════════════════════════════════
+//  QR DRAW
+// ═══════════════════════════════════════════════
+function drawQR(canvas,text){
+  const ctx=canvas.getContext('2d'),sz=canvas.width,cells=21,cell=sz/cells;
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,sz,sz); ctx.fillStyle='#111827';
+  let h=0; for(let i=0;i<text.length;i++) h=(Math.imul(31,h)+text.charCodeAt(i))|0;
+  for(let r=0;r<cells;r++) for(let c=0;c<cells;c++){
+    const fin=(r<7&&c<7)||(r<7&&c>=cells-7)||(r>=cells-7&&c<7);
+    const brd=(r===0||r===6||r===cells-7||r===cells-1||c===0||c===6||c===cells-7||c===cells-1)&&fin;
+    const inn=(r>=2&&r<=4&&c>=2&&c<=4)||(r>=2&&r<=4&&c>=cells-5&&c<=cells-3)||(r>=cells-5&&r<=cells-3&&c>=2&&c<=4);
+    if(fin&&!brd&&!inn)continue;
+    if(fin&&(brd||inn)){ctx.fillRect(c*cell,r*cell,cell,cell);continue;}
+    if(((h>>((r*cells+c)%31))&1)^((r+c)%3===0?1:0)) ctx.fillRect(c*cell,r*cell,cell,cell);
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  FDK WAIT
+// ═══════════════════════════════════════════════
+function waitFDK(maxMs){
+  return new Promise(res=>{
+    const t=setTimeout(()=>{ $('fdkBtn').removeEventListener('click',h); res(); },maxMs);
+    function h(){ clearTimeout(t); $('fdkBtn').removeEventListener('click',h); res(); }
+    $('fdkBtn').addEventListener('click',h);
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  STOP UI
+// ═══════════════════════════════════════════════
+function stopUI(){
+  $('btnStart').classList.remove('running');
+  $('btnLbl').textContent='Start Simulation'; $('btnIco').textContent='▶';
+  $('liveDot').style.display='none'; hidePhase(); hideToast(); running=false;
+}
+async function finishFail(statusTxt){
+  const e=new Date();
+  $('dStat').className='dv dec'; $('dStat').textContent=statusTxt;
+  $('dEnd').textContent=e.toLocaleTimeString('en-IN',{hour12:false});
+  $('dTotal').textContent=Math.round((e-startTime)/1000)+'s';
+  setProg(100,'orange'); stopUI();
+}
+
+// ═══════════════════════════════════════════════
+//  MAIN SIMULATION
+//  Each step: shootArrow (animated travel) → node reacts → sleep (processing)
+// ═══════════════════════════════════════════════
+async function runSim(){
+  const amt    = parseInt($('amtIn').value)||500;
+  const term   = $('termSel').value;
+  const upiApp = $('upiSel').value;
+  const scen   = $('scenSel').value;
+  const delay  = getDelay();
+  const txnRef = 'ICCW'+Math.random().toString().slice(2,14).toUpperCase();
+  const qrRef  = 'QR'+Math.random().toString().slice(2,10).toUpperCase();
+  const upiRRN = Math.random().toString().slice(2,14);
+  const offAC  = '9999000'+Math.floor(Math.random()*9999).toString().padStart(4,'0');
+  const ifsc   = 'ICCW0001';
+
+  running=true; startTime=new Date();
+  $('btnStart').classList.add('running');
+  $('btnLbl').textContent='Stop'; $('btnIco').textContent='■';
+  $('liveDot').style.display='block';
+  $('atmName').textContent=term+' / CRM';
+  setProg(0,'teal');
+
+  $('dAmt').textContent='₹'+amt; $('dTerm').textContent=term;
+  $('dUpi').textContent=upiApp;
+  $('dScen').textContent={normal:'Successful',exceed:'Exceed ₹5,000',notmul:'Not Multiple ₹100',nocash:'No Cash',decline:'UPI Declined'}[scen];
+  $('dTxn').textContent=txnRef; $('dQR').textContent=qrRef;
+  $('dStart').textContent=startTime.toLocaleTimeString('en-IN',{hour12:false});
+  $('dStat').className='dv pend'; $('dStat').textContent='Processing…';
+
+  // ── PHASE 1: VALIDATION ────────────────────────────────────────────────
+  setTab(0); setPhase('① VALIDATION','teal');
+  addLog(ts(),'─── PHASE 1: VALIDATION ───','phase');
+  addLog(ts(),`Customer at ${term} — selects QR Withdrawal, enters ₹${amt}`,'info');
+  nS('atm','st-active'); nB('atm','nb-proc','Initiating');
+  await sleep(delay*0.3); if(!running)return;
+
+  // ▶▶ Arrow 1: ATM → Switch (Req 1)
+  addLog(ts(),'→ Req 1  ATM → Bank Switch  [ICCW validation request]');
+  nS('atm','st-done'); nB('atm','nb-ok','Req Sent');
+  await shootArrow('n-atm','n-sw','req','Req 1',simArrows,-16); if(!running)return;
+  nS('sw','st-active'); nB('sw','nb-proc','Validating');
+  await sleep(delay*0.8); if(!running)return;
+
+  // ── Failure paths ──
+  if(scen==='exceed'){
+    nS('sw','st-err'); nB('sw','nb-err','Rejected');
+    addLog(ts(),`❌ Switch: ₹${amt} exceeds ₹5,000 per-transaction limit`,'err');
+    await shootArrow('n-sw','n-atm','errb','Res 2',simArrows,16); if(!running)return;
+    addLog(ts(),'← Res 2  Bank Switch → ATM  [FAILED: exceed limit]','err');
+    nS('atm','st-err'); nB('atm','nb-err','Declined');
+    addLog(ts(),'🚫 ATM screen: "Transaction limit is ₹5,000 per transaction"','err');
+    await finishFail('Declined: Amount > ₹5,000'); return;
+  }
+  if(scen==='notmul'){
+    nS('sw','st-err'); nB('sw','nb-err','Rejected');
+    addLog(ts(),`❌ Switch: ₹${amt} is not a multiple of ₹100`,'err');
+    await shootArrow('n-sw','n-atm','errb','Res 2',simArrows,16); if(!running)return;
+    addLog(ts(),'← Res 2  Bank Switch → ATM  [FAILED: not multiple]','err');
+    nS('atm','st-err'); nB('atm','nb-err','Declined');
+    addLog(ts(),'🚫 ATM screen: "Enter amount in multiples of ₹100"','err');
+    await finishFail('Declined: Not Multiple of ₹100'); return;
+  }
+  if(scen==='nocash'){
+    nS('sw','st-err'); nB('sw','nb-err','No Cash');
+    addLog(ts(),'❌ Switch: Cash / denomination unavailable at this terminal','err');
+    await shootArrow('n-sw','n-atm','errb','Res 2',simArrows,16); if(!running)return;
+    addLog(ts(),'← Res 2  Bank Switch → ATM  [FAILED: no cash]','err');
+    nS('atm','st-err'); nB('atm','nb-err','Declined');
+    addLog(ts(),'🚫 ATM screen: "Cash unavailable. Try another terminal."','err');
+    await finishFail('Declined: Cash Unavailable'); return;
+  }
+
+  // ▶▶ Arrow 2: Switch → ATM (Res 2) — validation OK
+  addLog(ts(),'← Res 2  Bank Switch → ATM  [validation OK: cash ✓ · amount ✓ · multiple ✓]','ok');
+  nS('sw','st-done'); nB('sw','nb-ok','Validated');
+  await shootArrow('n-sw','n-atm','res','Res 2',simArrows,16); if(!running)return;
+  nS('atm','st-done'); nB('atm','nb-ok','Validated');
+  await sleep(delay*0.5); if(!running)return;
+  setProg(14,'teal'); doneTab(0);
+
+  // ── PHASE 2: QR GENERATION ────────────────────────────────────────────
+  setTab(1); setPhase('② QR GENERATION','purple');
+  addLog(ts(),'─── PHASE 2: QR GENERATION ───','phase');
+
+  // ▶▶ Arrow 3: ATM → QR Server (Req 3)
+  addLog(ts(),'→ Req 3  ATM → QR App Server  [request dynamic QR code]','qr');
+  nS('atm','st-done'); nB('atm','nb-ok','QR Req→');
+  await shootArrow('n-atm','n-qr','qrf','Req 3',simArrows,-16); if(!running)return;
+  nS('qr','st-qr'); nB('qr','nb-qr','Generating');
+  await sleep(delay*0.6); if(!running)return;
+
+  // ▶▶ Arrow 4: QR Server → Bank UPI Switch (Req 4)
+  addLog(ts(),'→ Req 4  QR Server → Bank UPI Switch  [generate dynamic UPI QR]','qr');
+  await shootArrow('n-qr','n-upisw','qrf','Req 4',simArrows,-16); if(!running)return;
+  nS('upisw','st-qr'); nB('upisw','nb-qr','QR Gen');
+  await sleep(delay*0.7); if(!running)return;
+
+  // ▶▶ Arrow 5: Bank UPI Switch → QR Server (Res 5)
+  addLog(ts(),'← Res 5  Bank UPI Switch → QR Server  [QR data ready]','ok');
+  nS('upisw','st-done'); nB('upisw','nb-ok','QR Ready');
+  await shootArrow('n-upisw','n-qr','qrb','Res 5',simArrows,16); if(!running)return;
+  nS('qr','st-done'); nB('qr','nb-ok','QR Ready');
+  await sleep(delay*0.5); if(!running)return;
+
+  // ▶▶ Arrow 6: QR Server → ATM (Res 6)
+  addLog(ts(),'← Res 6  QR Server → ATM  [display dynamic QR on screen]','qr');
+  await shootArrow('n-qr','n-atm','qrb','Res 6',simArrows,16); if(!running)return;
+  nS('qr','st-done'); nB('qr','nb-ok','QR Sent');
+  nS('atm','st-done'); nB('atm','nb-ok','QR Display');
+
+  // Show QR popup
+  $('qrTxt').textContent=upiApp+' · ₹'+amt;
+  drawQR($('qrCanvas'),txnRef+qrRef+amt);
+  $('qrPopup').classList.add('show');
+  addLog(ts(),'📲 Dynamic QR displayed on '+term+' screen','qr');
+  addLog(ts(),'👤 Customer opens '+upiApp+' → scans QR code','info');
+  setProg(33,'purple'); await sleep(delay*1.6); if(!running)return;
+  doneTab(1);
+
+  // ── PHASE 3: UPI DEBIT ────────────────────────────────────────────────
+  setTab(2); setPhase('③ UPI SCAN & DEBIT','orange');
+  addLog(ts(),'─── PHASE 3: UPI SCAN & DEBIT ───','phase');
+  addLog(ts(),'👤 Customer confirms ₹'+amt+' debit in '+upiApp,'info');
+  $('qrPopup').classList.remove('show');
+  await sleep(delay*0.3); if(!running)return;
+
+  // ▶▶ Arrow 7: ATM → NPCI (Req 7) — UPI pay request
+  addLog(ts(),'→ Req 7  ATM → NPCI UPI Switch  [UPI pay request initiated]','upi');
+  nS('atm','st-done'); nB('atm','nb-ok','UPI Pay→');
+  await shootArrow('n-atm','n-npci','upif','Req 7',simArrows,-16); if(!running)return;
+  nS('npci','st-upi'); nB('npci','nb-upi','Routing');
+  await sleep(delay*0.6); if(!running)return;
+
+  // ▶▶ Arrow 8: NPCI → Issuer Switch (Req 8)
+  addLog(ts(),'→ Req 8  NPCI → Issuer Switch  [debit customer account]','upi');
+  await shootArrow('n-npci','n-iss','upif','Req 8',simArrows,-16); if(!running)return;
+  nS('iss','st-upi'); nB('iss','nb-upi','Debiting');
+  await sleep(delay*0.6); if(!running)return;
+
+  // ▶▶ Arrow 9: Issuer Switch → CBS (Req 9)
+  addLog(ts(),'→ Req 9  Issuer Switch → CBS  [core banking debit instruction]','upi');
+  await shootArrow('n-iss','n-cbs','upif','Req 9',simArrows,-16); if(!running)return;
+  nS('cbs','st-upi'); nB('cbs','nb-upi','Debiting');
+  await sleep(delay*0.7); if(!running)return;
+
+  // ── Decline scenario ──
+  if(scen==='decline'){
+    nS('cbs','st-err'); nB('cbs','nb-err','Declined');
+    addLog(ts(),'❌ CBS: Insufficient balance — debit declined','err');
+    await shootArrow('n-cbs','n-iss','errf','Res 9',simArrows,16); if(!running)return;
+    addLog(ts(),'← Res 9  CBS → Issuer  [debit FAILED]','err');
+    nS('iss','st-err'); nB('iss','nb-err','Declined');
+    await shootArrow('n-iss','n-npci','errf','Res 10',simArrows,16); if(!running)return;
+    addLog(ts(),'← Res 10  Issuer → NPCI  [decline forwarded]','err');
+    nS('npci','st-err'); nB('npci','nb-err','Declined');
+    await shootArrow('n-npci','n-atm','errb','',simArrows,10); if(!running)return;
+    addLog(ts(),'← NPCI → ATM  [UPI debit declined]','err');
+    nS('atm','st-err'); nB('atm','nb-err','Declined');
+    addLog(ts(),'🚫 Transaction cancelled — UPI debit failed','err');
+    await finishFail('Declined: UPI Debit Failed'); return;
+  }
+
+  // ▶▶ Arrow Res-9: CBS → Issuer Switch
+  addLog(ts(),'← Res 9  CBS → Issuer Switch  [customer A/C debited ₹'+amt+']','ok');
+  nS('cbs','st-done'); nB('cbs','nb-ok','Debited');
+  await shootArrow('n-cbs','n-iss','fdkb','Res 9',simArrows,16); if(!running)return;
+  nS('iss','st-done'); nB('iss','nb-ok','Done');
+  await sleep(delay*0.5); if(!running)return;
+
+  // ▶▶ Arrow 10: Issuer Switch → NPCI (Res 10)
+  addLog(ts(),'← Res 10  Issuer Switch → NPCI  [debit success confirmation]','ok');
+  await shootArrow('n-iss','n-npci','fdkb','Res 10',simArrows,16); if(!running)return;
+  nS('npci','st-done'); nB('npci','nb-ok','Confirmed');
+  $('dURRN').textContent=upiRRN;
+  addLog(ts(),'✅ NPCI: Debit confirmed · UPI RRN: '+upiRRN,'ok');
+  await sleep(delay*0.5); if(!running)return;
+  setProg(57,'orange'); doneTab(2);
+
+  // ── PHASE 4: CREDIT LEG ────────────────────────────────────────────────
+  setTab(3); setPhase('④ CREDIT LEG — OFFICE A/C','green');
+  addLog(ts(),'─── PHASE 4: CREDIT LEG ───','phase');
+
+  // ▶▶ Arrow 11: NPCI → Bank UPI Switch (Req 11)
+  addLog(ts(),'→ Req 11  NPCI → Bank UPI Switch  [credit office A/C ₹'+amt+']','info');
+  nS('npci','st-active'); nB('npci','nb-proc','Sending Credit');
+  await shootArrow('n-npci','n-upisw','fdkf','Req 11',simArrows,-16); if(!running)return;
+  nS('upisw','st-active'); nB('upisw','nb-proc','Crediting');
+  await sleep(delay*0.7); if(!running)return;
+
+  // Credit office A/C done
+  $('dOA').textContent=offAC; $('dIFSC').textContent=ifsc;
+  addLog(ts(),'✅ Bank UPI Switch: Office A/C '+offAC+' credited ₹'+amt,'ok');
+  nS('upisw','st-done'); nB('upisw','nb-ok','Credited');
+
+  // ▶▶ Arrow 12: Bank UPI Switch → NPCI (Req 12 — credit done)
+  addLog(ts(),'→ Req 12  Bank UPI Switch → NPCI  [office A/C credit done]','ok');
+  await shootArrow('n-upisw','n-npci','fdkf','Req 12',simArrows,16); if(!running)return;
+  nS('npci','st-done'); nB('npci','nb-ok','Credit ACK');
+  await sleep(delay*0.5); if(!running)return;
+
+  // ▶▶ Arrow 13: NPCI → Bank UPI Switch (Res 13 — confirmed)
+  addLog(ts(),'← Res 13  NPCI → Bank UPI Switch  [credit confirmed]','ok');
+  await shootArrow('n-npci','n-upisw','fdkb','Res 13',simArrows,-30); if(!running)return;
+  await sleep(delay*0.4); if(!running)return;
+
+  // ▶▶ Arrow 14: Bank UPI Switch → ATM (Req 14 — FDK enable)
+  addLog(ts(),'→ Req 14  Bank UPI Switch → ATM  [enable FDK button]','fdk');
+  await shootArrow('n-upisw','n-atm','fdkf','Req 14',simArrows,-16); if(!running)return;
+  nS('atm','st-active'); nB('atm','nb-proc','FDK Ready');
+  addLog(ts(),'💰 ATM/CRM: FDK button enabled — customer prompted to press FDK','fdk');
+  setProg(75,'green'); doneTab(3);
+  await sleep(delay*0.4); if(!running)return;
+
+  // ── PHASE 5: FDK & CASH DISPENSING ────────────────────────────────────
+  setTab(4); setPhase('⑤ FDK & CASH DISPENSING','blue');
+  addLog(ts(),'─── PHASE 5: FDK & CASH DISPENSING ───','phase');
+
+  $('fdkPopup').classList.add('show');
+  setProg(83,'blue');
+  await waitFDK(delay*4); if(!running)return;
+  $('fdkPopup').classList.remove('show');
+  addLog(ts(),'👤 Customer presses FDK button','info');
+  nS('atm','st-done'); nB('atm','nb-ok','FDK Pressed');
+
+  // ▶▶ Arrow 15: ATM → Switch (Req 15 — status check, 2nd on this path)
+  addLog(ts(),'→ Req 15  ATM → Bank Switch  [transaction status check]','info');
+  await shootArrow('n-atm','n-sw','req','Req 15',simArrows,-32); if(!running)return;
+  nS('sw','st-active'); nB('sw','nb-proc','Checking');
+  nS('atm','st-done');  nB('atm','nb-ok','Status Chk');
+  await sleep(delay*0.6); if(!running)return;
+
+  // ▶▶ Arrow 16: Switch → NPCI (Req 16)
+  addLog(ts(),'→ Req 16  Bank Switch → NPCI UPI Switch  [status verification]','info');
+  await shootArrow('n-sw','n-npci','req','Req 16',simArrows,-16); if(!running)return;
+  await sleep(delay*0.6); if(!running)return;
+
+  addLog(ts(),'✅ NPCI: Status SUCCESS · UPI RRN: '+upiRRN+' · A/C: '+offAC+' · IFSC: '+ifsc,'ok');
+  nS('npci','st-done'); nB('npci','nb-ok','Verified');
+
+  // ▶▶ Arrow Res-16: NPCI → Switch (Res 16)
+  addLog(ts(),'← Res 16  NPCI → Bank Switch  [status confirmed + A/C + IFSC + UPI RRN]','ok');
+  await shootArrow('n-npci','n-sw','res','Res 16',simArrows,16); if(!running)return;
+  nS('sw','st-done'); nB('sw','nb-ok','Confirmed');
+  await sleep(delay*0.4); if(!running)return;
+
+  // ▶▶ Arrow 17: Switch → ATM (Res 17 — dispense, 2nd on this path)
+  addLog(ts(),'← Res 17  Bank Switch → ATM  [dispense ₹'+amt+' cash instruction]','ok');
+  await shootArrow('n-sw','n-atm','res','Res 17',simArrows,32); if(!running)return;
+  nS('atm','st-done'); nB('atm','nb-ok','Dispensed!');
+
+  addLog(ts(),'💵 Cash ₹'+amt+' DISPENSED — Customer collects cash!','done');
+  addLog(ts(),'🎉 ICCW Transaction COMPLETE — All 5 phases · 17 messages!','done');
+  setProg(100,'blue'); doneTab(4);
+
+  const endTime=new Date();
+  $('dStat').className='dv ok'; $('dStat').textContent='Success ✓';
+  $('dEnd').textContent=endTime.toLocaleTimeString('en-IN',{hour12:false});
+  $('dTotal').textContent=Math.round((endTime-startTime)/1000)+'s';
+  hidePhase(); stopUI();
+}
+
+// ═══════════════════════════════════════════════
+//  RESET
+// ═══════════════════════════════════════════════
+function resetAll(){
+  running=false; clearTimeout(simTimer);
+  hidePhase(); hideToast(); clearSet(simArrows);
+  $('qrPopup').classList.remove('show');
+  $('fdkPopup').classList.remove('show');
+  $('btnStart').classList.remove('running');
+  $('btnLbl').textContent='Start Simulation'; $('btnIco').textContent='▶';
+  $('liveDot').style.display='none'; setProg(0,'teal');
+  ALL_IDS.forEach(id=>{ nS(id,''); nB(id,'','—'); });
+  TABS.forEach(t=>t.className='ptab');
+  $('logBody').innerHTML='';
+  ['dAmt','dTerm','dUpi','dScen','dTxn','dQR','dURRN','dOA','dIFSC','dEnd','dTotal'].forEach(id=>$(id).textContent='—');
+  $('dStat').className='dv'; $('dStat').textContent='—';
+  $('dStart').textContent='—';
+}
+
+// ═══════════════════════════════════════════════
+//  BUTTONS
+// ═══════════════════════════════════════════════
+$('btnStart').addEventListener('click',()=>{
+  if(running){
+    running=false; clearTimeout(simTimer);
+    $('qrPopup').classList.remove('show'); $('fdkPopup').classList.remove('show');
+    clearSet(simArrows); hideToast(); addLog(ts(),'⚠️ Stopped by user','warn'); stopUI();
+  } else { resetAll(); setTimeout(()=>runSim(),80); }
+});
+$('btnReset').addEventListener('click',resetAll);
+$('btnLayout').addEventListener('click',resetLayout);
+
+// ═══════════════════════════════════════════════
+//  HORIZONTAL RESIZE (canvas ↔ right panel)
+// ═══════════════════════════════════════════════
+const rbar=$('rbar'), rp=$('rp');
+let hrD=false,hrX=0,hrW=0;
+rbar.addEventListener('mousedown',e=>{hrD=true;hrX=e.clientX;hrW=rp.offsetWidth;rbar.classList.add('dragging');e.preventDefault();});
+document.addEventListener('mousemove',e=>{
+  if(!hrD)return;
+  rp.style.width=Math.max(200,Math.min(600,hrW+(hrX-e.clientX)))+'px'; drawBaseArrows();
+});
+document.addEventListener('mouseup',()=>{if(!hrD)return;hrD=false;rbar.classList.remove('dragging');drawBaseArrows();});
+
+// ═══════════════════════════════════════════════
+//  VERTICAL RESIZE (log ↔ details)
+// ═══════════════════════════════════════════════
+const vrbar=$('vrbar'), detwrap=$('detwrap');
+let vrD=false,vrY=0,vrH=0;
+vrbar.addEventListener('mousedown',e=>{vrD=true;vrY=e.clientY;vrH=detwrap.offsetHeight;vrbar.classList.add('dragging');e.preventDefault();});
+document.addEventListener('mousemove',e=>{
+  if(!vrD)return; detwrap.style.height=Math.max(80,Math.min(460,vrH+(vrY-e.clientY)))+'px';
+});
+document.addEventListener('mouseup',()=>{if(!vrD)return;vrD=false;vrbar.classList.remove('dragging');});
+
+// ═══════════════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════════════
+setInterval(()=>$('tsDisplay').textContent=new Date().toLocaleTimeString('en-IN',{hour12:false}),1000);
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+function init(){ applyLayout(); ALL_IDS.forEach(id=>nB(id,'','—')); }
+window.addEventListener('load',()=>setTimeout(init,120));
+window.addEventListener('resize',()=>{ drawBaseArrows(); placeZones(); });
+</script>
+</body>
+</html>
